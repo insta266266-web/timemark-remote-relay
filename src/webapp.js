@@ -155,18 +155,6 @@ export const APP_HTML = `<!DOCTYPE html>
     }
     .btn-primary:active { transform: scale(0.985); background: var(--emerald-hover); }
     .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
-    .btn-stop {
-      min-height: 64px;
-      padding: 0 18px;
-      border: none;
-      border-radius: 18px;
-      background: var(--red);
-      color: #fff;
-      font-size: 15px;
-      font-weight: 800;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
     .btn-secondary {
       border: 1px solid var(--border);
       background: var(--input);
@@ -306,7 +294,7 @@ export const APP_HTML = `<!DOCTYPE html>
     }
     .thumb.active { border-color: var(--emerald); }
 
-    /* Compact controls card (Count, Interval, Camera Facing) */
+    /* Compact controls card (Camera Facing) */
     .controls-card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -316,42 +304,6 @@ export const APP_HTML = `<!DOCTYPE html>
       flex-direction: column;
       gap: 8px;
     }
-    .steppers-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .stepper {
-      background: var(--input);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      padding: 3px;
-    }
-    .step-btn {
-      width: 34px;
-      height: 34px;
-      border: none;
-      background: transparent;
-      color: var(--text);
-      font-size: 21px;
-      font-weight: 700;
-      border-radius: 9px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .step-btn.plus { color: var(--emerald); }
-    .step-btn:active { background: var(--card); }
-    .step-info {
-      flex: 1;
-      text-align: center;
-      line-height: 1.25;
-    }
-    .step-label { display: block; font-size: 10.5px; color: var(--text-muted); }
-    .step-val { display: block; font-size: 15px; font-weight: 800; color: var(--text); }
 
     .cam-row {
       display: grid;
@@ -483,7 +435,7 @@ export const APP_HTML = `<!DOCTYPE html>
 
       <div class="preview-card">
         <img id="previewImg" class="hidden" alt="آخر صورة مستلمة" />
-        <div id="emptyState" class="empty-state">اضغط الزر بالأسفل<br />لتوصلك الصور من تايم مارك فوراً</div>
+        <div id="emptyState" class="empty-state">اضغط الزر بالأسفل<br />لتوصلك صورة جديدة من تايم مارك فوراً</div>
         <span id="savedBadge" class="badge-saved hidden">جاهزة ✓</span>
       </div>
 
@@ -497,26 +449,8 @@ export const APP_HTML = `<!DOCTYPE html>
 
       <div id="historyStrip" class="history-strip hidden"></div>
 
-      <!-- Synced settings card (count, interval, camera facing) -->
+      <!-- Synced settings card (camera facing) -->
       <div class="controls-card">
-        <div class="steppers-row">
-          <div class="stepper">
-            <button id="countMinus" class="step-btn" type="button" aria-label="تقليل العدد">−</button>
-            <div class="step-info">
-              <span class="step-label">عدد الصور</span>
-              <span id="countVal" class="step-val">1</span>
-            </div>
-            <button id="countPlus" class="step-btn plus" type="button" aria-label="زيادة العدد">+</button>
-          </div>
-          <div class="stepper">
-            <button id="intervalMinus" class="step-btn" type="button" aria-label="تقليل الفاصل">−</button>
-            <div class="step-info">
-              <span class="step-label">كل كم ثانية</span>
-              <span id="intervalVal" class="step-val">5 ث</span>
-            </div>
-            <button id="intervalPlus" class="step-btn plus" type="button" aria-label="زيادة الفاصل">+</button>
-          </div>
-        </div>
         <div class="cam-row">
           <button id="camBackBtn" class="cam-btn" type="button">كاميرا خلفية</button>
           <button id="camFrontBtn" class="cam-btn" type="button">كاميرا أمامية</button>
@@ -537,7 +471,6 @@ export const APP_HTML = `<!DOCTYPE html>
           </svg>
           <span id="captureBtnLabel">التقط صورة وإرسالها</span>
         </button>
-        <button id="stopBtn" class="btn-stop hidden" type="button">إيقاف</button>
       </div>
     </section>
   </div>
@@ -555,8 +488,6 @@ export const APP_HTML = `<!DOCTYPE html>
     (() => {
       const STORAGE_PW_KEY = "tmr_password";
       const STORAGE_AUTODL_KEY = "tmr_autodl";
-      const STORAGE_COUNT_KEY = "tmr_count";
-      const STORAGE_INTERVAL_KEY = "tmr_interval";
       const STORAGE_FACING_KEY = "tmr_facing";
       const STORAGE_COMPRESS_KEY = "tmr_compress";
       const HEARTBEAT_MS = 20000;
@@ -582,20 +513,12 @@ export const APP_HTML = `<!DOCTYPE html>
       const downloadBtn = $("downloadBtn");
       const autoDownloadChk = $("autoDownloadChk");
       const historyStrip = $("historyStrip");
-      const countMinus = $("countMinus");
-      const countPlus = $("countPlus");
-      const countVal = $("countVal");
-      const intervalMinus = $("intervalMinus");
-      const intervalPlus = $("intervalPlus");
-      const intervalVal = $("intervalVal");
       const camBackBtn = $("camBackBtn");
       const camFrontBtn = $("camFrontBtn");
       const camSwitchBtn = $("camSwitchBtn");
       const statusSpinner = $("statusSpinner");
       const statusText = $("statusText");
       const captureBtn = $("captureBtn");
-      const captureBtnLabel = $("captureBtnLabel");
-      const stopBtn = $("stopBtn");
       const lightbox = $("lightbox");
       const lightboxImg = $("lightboxImg");
       const lightboxDownload = $("lightboxDownload");
@@ -608,7 +531,6 @@ export const APP_HTML = `<!DOCTYPE html>
       let socketConnected = false;
       let homeOnline = false;
       let busy = false;
-      let activeRequestId = "";
       let lastRxMs = 0;
       let heartbeatTimer = null;
       let reconnectTimer = null;
@@ -616,8 +538,6 @@ export const APP_HTML = `<!DOCTYPE html>
       let captureTimer = null;
       let stopped = false;
 
-      let burstCount = Math.max(1, Math.min(20, parseInt(localStorage.getItem(STORAGE_COUNT_KEY) || "1", 10) || 1));
-      let burstIntervalSec = Math.max(1, Math.min(120, parseInt(localStorage.getItem(STORAGE_INTERVAL_KEY) || "5", 10) || 5));
       let selectedFacing = localStorage.getItem(STORAGE_FACING_KEY) || "keep";
       let fastCompress = localStorage.getItem(STORAGE_COMPRESS_KEY) !== "0"; // default ON
 
@@ -629,13 +549,6 @@ export const APP_HTML = `<!DOCTYPE html>
       const textDec = new TextDecoder();
 
       function renderControls() {
-        countVal.textContent = String(burstCount);
-        intervalVal.textContent = burstIntervalSec + " ث";
-        if (burstCount === 1) captureBtnLabel.textContent = "التقط صورة وإرسالها";
-        else if (burstCount === 2) captureBtnLabel.textContent = "التقط صورتين وإرسالها";
-        else if (burstCount <= 10) captureBtnLabel.textContent = "التقط " + burstCount + " صور وإرسالها";
-        else captureBtnLabel.textContent = "التقط " + burstCount + " صورة وإرسالها";
-
         camBackBtn.classList.toggle("active", selectedFacing === "back");
         camFrontBtn.classList.toggle("active", selectedFacing === "front");
       }
@@ -782,23 +695,21 @@ export const APP_HTML = `<!DOCTYPE html>
         statusSpinner.classList.toggle("hidden", !showSpinner);
       }
 
-      function setBusy(isBusy, showStop = false) {
+      function setBusy(isBusy) {
         busy = isBusy;
         captureBtn.disabled = isBusy;
         camSwitchBtn.disabled = isBusy;
         statusSpinner.classList.toggle("hidden", !isBusy);
-        stopBtn.classList.toggle("hidden", !(isBusy && showStop));
       }
 
       function resetIdleTimeout() {
-        const ms = Math.max(50000, burstIntervalSec * 1000 + 45000);
         if (captureTimer) clearTimeout(captureTimer);
         captureTimer = setTimeout(() => {
           if (busy) {
             setBusy(false);
             setStatus("انتهى الوقت — تأكد أن هاتف البيت متصل بالإنترنت", "warn", false);
           }
-        }, ms);
+        }, 50000);
       }
 
       function updateConnBadge() {
@@ -825,9 +736,7 @@ export const APP_HTML = `<!DOCTYPE html>
         actionsRow.classList.remove("hidden");
         if (isFresh) {
           const kb = Math.round(item.size / 1024);
-          savedBadge.textContent = item.total > 1
-            ? "صورة " + item.index + "/" + item.total + " ✓ (" + kb + " KB)"
-            : "جاهزة ✓ (" + kb + " KB)";
+          savedBadge.textContent = "جاهزة ✓ (" + kb + " KB)";
           savedBadge.classList.remove("hidden");
         } else {
           savedBadge.classList.add("hidden");
@@ -976,7 +885,7 @@ export const APP_HTML = `<!DOCTYPE html>
                 connText.textContent = "هاتف البيت متصل وجاهز ✓ (v" + ver + ")";
               } else {
                 connText.textContent = "هاتف البيت متصل (نسخة قديمة!)";
-                setStatus("⚠️ حدّث تطبيق هاتف البيت إلى v1.0.7 لتفعيل الصور المتعددة وتبديل الكاميرا", "warn", false);
+                setStatus("⚠️ حدّث تطبيق هاتف البيت إلى أحدث نسخة لتفعيل تبديل الكاميرا", "warn", false);
               }
             } else if (inner.cmd === "status") {
               const st = inner.stage || "";
@@ -1020,23 +929,18 @@ export const APP_HTML = `<!DOCTYPE html>
       }
 
       function handlePhoto(photo) {
-        const isLast = photo.index >= photo.total;
-        if (isLast) {
-          clearTimeout(captureTimer);
-          setBusy(false);
-        } else {
-          resetIdleTimeout();
-        }
+        clearTimeout(captureTimer);
+        setBusy(false);
 
         const blob = new Blob([photo.jpegBytes], { type: "image/jpeg" });
         const url = URL.createObjectURL(blob);
         const item = {
-          id: photo.requestId || ("p-" + Date.now() + "-" + photo.index),
+          id: photo.requestId || ("p-" + Date.now()),
           name: photo.fileName,
           ts: photo.timestamp || Date.now(),
           size: photo.jpegBytes.byteLength,
-          index: photo.index,
-          total: photo.total,
+          index: 1,
+          total: 1,
           url
         };
 
@@ -1048,13 +952,7 @@ export const APP_HTML = `<!DOCTYPE html>
 
         showPhoto(item, true);
         const kb = Math.round(item.size / 1024);
-        if (photo.total > 1 && !isLast) {
-          setStatus("تم استلام " + photo.index + " من " + photo.total + " (" + kb + " KB) — انتظار التالية...", "info", true);
-        } else if (photo.total > 1) {
-          setStatus("تم استلام كل الصور (" + photo.index + "/" + photo.total + ") ✓", "ok", false);
-        } else {
-          setStatus("تم استلام الصورة بنجاح ✓ (" + kb + " KB)", "ok", false);
-        }
+        setStatus("تم استلام الصورة بنجاح ✓ (" + kb + " KB)", "ok", false);
         savePhotoToDb({ id: item.id, name: item.name, ts: item.ts, size: item.size, blob });
 
         if (autoDownloadChk.checked) {
@@ -1073,23 +971,15 @@ export const APP_HTML = `<!DOCTYPE html>
           const pkt = await encryptJson({
             cmd: "capture",
             id,
-            count: burstCount,
-            intervalSec: burstIntervalSec,
+            count: 1,
             compress: fastCompress,
             facing: selectedFacing,
             ts: Date.now()
           });
           ws.send(pkt);
-          activeRequestId = id;
-          setBusy(true, burstCount > 1);
+          setBusy(true);
           savedBadge.classList.add("hidden");
-          setStatus(
-            burstCount === 1
-              ? "تم إرسال الأمر لهاتف البيت..."
-              : "تم إرسال أمر (" + burstCount + " صور، كل " + burstIntervalSec + " ث)...",
-            "info",
-            true
-          );
+          setStatus("تم إرسال الأمر لهاتف البيت...", "info", true);
           resetIdleTimeout();
         } catch (_) {
           setStatus("تعذّر إرسال الأمر — تحقق من الاتصال", "err", false);
@@ -1110,21 +1000,12 @@ export const APP_HTML = `<!DOCTYPE html>
             ts: Date.now()
           });
           ws.send(pkt);
-          setBusy(true, false);
+          setBusy(true);
           setStatus("جاري تبديل الكاميرا على هاتف البيت...", "info", true);
           resetIdleTimeout();
         } catch (_) {
           setStatus("تعذّر إرسال أمر التبديل", "err", false);
         }
-      }
-
-      async function requestStop() {
-        if (!ws || ws.readyState !== WebSocket.OPEN) return;
-        try {
-          const pkt = await encryptJson({ cmd: "stop", id: activeRequestId, ts: Date.now() });
-          ws.send(pkt);
-          setStatus("جاري إيقاف السلسلة...", "warn", true);
-        } catch (_) {}
       }
 
       function openSetup(prefill = "") {
@@ -1146,32 +1027,6 @@ export const APP_HTML = `<!DOCTYPE html>
         connectWs();
       }
 
-      countMinus.onclick = () => {
-        if (burstCount > 1) {
-          burstCount--;
-          localStorage.setItem(STORAGE_COUNT_KEY, String(burstCount));
-          renderControls();
-        }
-      };
-      countPlus.onclick = () => {
-        if (burstCount < 20) {
-          burstCount++;
-          localStorage.setItem(STORAGE_COUNT_KEY, String(burstCount));
-          renderControls();
-        }
-      };
-      intervalMinus.onclick = () => {
-        const step = burstIntervalSec > 15 ? 5 : 1;
-        burstIntervalSec = Math.max(1, burstIntervalSec - step);
-        localStorage.setItem(STORAGE_INTERVAL_KEY, String(burstIntervalSec));
-        renderControls();
-      };
-      intervalPlus.onclick = () => {
-        const step = burstIntervalSec >= 15 ? 5 : 1;
-        burstIntervalSec = Math.min(120, burstIntervalSec + step);
-        localStorage.setItem(STORAGE_INTERVAL_KEY, String(burstIntervalSec));
-        renderControls();
-      };
       camBackBtn.onclick = () => {
         selectedFacing = "back";
         localStorage.setItem(STORAGE_FACING_KEY, selectedFacing);
@@ -1203,7 +1058,6 @@ export const APP_HTML = `<!DOCTYPE html>
 
       settingsBtn.onclick = () => openSetup(password);
       captureBtn.onclick = requestCapture;
-      stopBtn.onclick = requestStop;
 
       autoDownloadChk.checked = localStorage.getItem(STORAGE_AUTODL_KEY) === "1";
       autoDownloadChk.onchange = () => {
