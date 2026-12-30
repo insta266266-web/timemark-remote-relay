@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { APP_HTML, MANIFEST_JSON, ICON_SVG } from "./webapp.js";
 
 const ROOM_RE = /^[a-f0-9]{16,128}$/i;
 
@@ -163,14 +164,39 @@ export default {
     const upgradeHeader = request.headers.get("Upgrade") || "";
 
     if (upgradeHeader.toLowerCase() !== "websocket") {
-      if (url.pathname === "/" || url.pathname === "/health") {
-        return jsonResponse({
-          ok: true,
-          service: "timemark-remote-relay",
-          runtime: "cloudflare-workers",
-        });
+      switch (url.pathname) {
+        case "/health":
+          return jsonResponse({
+            ok: true,
+            service: "timemark-remote-relay",
+            runtime: "cloudflare-workers",
+            webApp: true,
+          });
+        case "/manifest.json":
+          return new Response(MANIFEST_JSON, {
+            status: 200,
+            headers: { "Content-Type": "application/manifest+json; charset=utf-8" },
+          });
+        case "/icon.svg":
+          return new Response(ICON_SVG, {
+            status: 200,
+            headers: {
+              "Content-Type": "image/svg+xml; charset=utf-8",
+              "Cache-Control": "public, max-age=86400",
+            },
+          });
+        case "/":
+        case "/index.html":
+          return new Response(APP_HTML, {
+            status: 200,
+            headers: {
+              "Content-Type": "text/html; charset=utf-8",
+              "Cache-Control": "no-cache",
+            },
+          });
+        default:
+          return new Response("Not found", { status: 404 });
       }
-      return new Response("Not found", { status: 404 });
     }
 
     const room = (url.searchParams.get("room") || "").trim();
