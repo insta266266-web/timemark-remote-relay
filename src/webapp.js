@@ -294,44 +294,6 @@ export const APP_HTML = `<!DOCTYPE html>
     }
     .thumb.active { border-color: var(--emerald); }
 
-    /* Compact controls card (Camera Facing) */
-    .controls-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .cam-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr auto;
-      gap: 7px;
-    }
-    .cam-btn {
-      height: 38px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--input);
-      color: var(--text-sec);
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      padding: 0 10px;
-      white-space: nowrap;
-    }
-    .cam-btn.active {
-      background: var(--emerald);
-      border-color: var(--emerald);
-      color: #fff;
-    }
-    .cam-btn.switch {
-      color: var(--sky);
-    }
-    .cam-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-
     .status-row {
       display: flex;
       align-items: center;
@@ -449,15 +411,6 @@ export const APP_HTML = `<!DOCTYPE html>
 
       <div id="historyStrip" class="history-strip hidden"></div>
 
-      <!-- Synced settings card (camera facing) -->
-      <div class="controls-card">
-        <div class="cam-row">
-          <button id="camBackBtn" class="cam-btn" type="button">كاميرا خلفية</button>
-          <button id="camFrontBtn" class="cam-btn" type="button">كاميرا أمامية</button>
-          <button id="camSwitchBtn" class="cam-btn switch" type="button">تبديل الآن</button>
-        </div>
-      </div>
-
       <div class="status-row">
         <span id="statusSpinner" class="spinner hidden"></span>
         <span id="statusText">جاهز</span>
@@ -488,7 +441,6 @@ export const APP_HTML = `<!DOCTYPE html>
     (() => {
       const STORAGE_PW_KEY = "tmr_password";
       const STORAGE_AUTODL_KEY = "tmr_autodl";
-      const STORAGE_FACING_KEY = "tmr_facing";
       const STORAGE_COMPRESS_KEY = "tmr_compress";
       const HEARTBEAT_MS = 20000;
       const ZOMBIE_MS = 70000;
@@ -513,9 +465,6 @@ export const APP_HTML = `<!DOCTYPE html>
       const downloadBtn = $("downloadBtn");
       const autoDownloadChk = $("autoDownloadChk");
       const historyStrip = $("historyStrip");
-      const camBackBtn = $("camBackBtn");
-      const camFrontBtn = $("camFrontBtn");
-      const camSwitchBtn = $("camSwitchBtn");
       const statusSpinner = $("statusSpinner");
       const statusText = $("statusText");
       const captureBtn = $("captureBtn");
@@ -538,7 +487,6 @@ export const APP_HTML = `<!DOCTYPE html>
       let captureTimer = null;
       let stopped = false;
 
-      let selectedFacing = localStorage.getItem(STORAGE_FACING_KEY) || "keep";
       let fastCompress = localStorage.getItem(STORAGE_COMPRESS_KEY) !== "0"; // default ON
 
       let currentBlobUrl = null;
@@ -547,11 +495,6 @@ export const APP_HTML = `<!DOCTYPE html>
 
       const textEnc = new TextEncoder();
       const textDec = new TextDecoder();
-
-      function renderControls() {
-        camBackBtn.classList.toggle("active", selectedFacing === "back");
-        camFrontBtn.classList.toggle("active", selectedFacing === "front");
-      }
 
       function bufToHex(buf) {
         return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -698,7 +641,6 @@ export const APP_HTML = `<!DOCTYPE html>
       function setBusy(isBusy) {
         busy = isBusy;
         captureBtn.disabled = isBusy;
-        camSwitchBtn.disabled = isBusy;
         statusSpinner.classList.toggle("hidden", !isBusy);
       }
 
@@ -879,29 +821,14 @@ export const APP_HTML = `<!DOCTYPE html>
             let inner = null;
             try { inner = JSON.parse(dec); } catch (_) { return; }
             if (inner.cmd === "pong_home") {
-              const code = Number(inner.code || 0);
-              const ver = inner.ver || "قديمة";
-              if (code >= 7) {
-                connText.textContent = "هاتف البيت متصل وجاهز ✓ (v" + ver + ")";
-              } else {
-                connText.textContent = "هاتف البيت متصل (نسخة قديمة!)";
-                setStatus("⚠️ حدّث تطبيق هاتف البيت إلى أحدث نسخة لتفعيل تبديل الكاميرا", "warn", false);
-              }
+              const ver = inner.ver ? " (v" + inner.ver + ")" : "";
+              connText.textContent = "هاتف البيت متصل وجاهز ✓" + ver;
             } else if (inner.cmd === "status") {
               const st = inner.stage || "";
-              if (st === "done" || st === "cancelled" || st.startsWith("camera_switched:")) {
+              if (st === "done") {
                 clearTimeout(captureTimer);
                 setBusy(false);
                 setStatus(inner.msg || "تم ✓", "ok", false);
-                if (st === "camera_switched:front") {
-                  selectedFacing = "front";
-                  localStorage.setItem(STORAGE_FACING_KEY, selectedFacing);
-                  renderControls();
-                } else if (st === "camera_switched:back") {
-                  selectedFacing = "back";
-                  localStorage.setItem(STORAGE_FACING_KEY, selectedFacing);
-                  renderControls();
-                }
               } else {
                 if (busy) resetIdleTimeout();
                 setStatus(inner.msg || "جاري التنفيذ...", "info", busy);
@@ -971,9 +898,7 @@ export const APP_HTML = `<!DOCTYPE html>
           const pkt = await encryptJson({
             cmd: "capture",
             id,
-            count: 1,
             compress: fastCompress,
-            facing: selectedFacing,
             ts: Date.now()
           });
           ws.send(pkt);
@@ -983,28 +908,6 @@ export const APP_HTML = `<!DOCTYPE html>
           resetIdleTimeout();
         } catch (_) {
           setStatus("تعذّر إرسال الأمر — تحقق من الاتصال", "err", false);
-        }
-      }
-
-      async function requestSwitchCamera() {
-        if (busy) return;
-        if (!ws || ws.readyState !== WebSocket.OPEN) {
-          setStatus("جاري الاتصال... حاول بعد لحظة", "warn", false);
-          return;
-        }
-        try {
-          const pkt = await encryptJson({
-            cmd: "switch_camera",
-            id: newReqId(),
-            facing: "toggle",
-            ts: Date.now()
-          });
-          ws.send(pkt);
-          setBusy(true);
-          setStatus("جاري تبديل الكاميرا على هاتف البيت...", "info", true);
-          resetIdleTimeout();
-        } catch (_) {
-          setStatus("تعذّر إرسال أمر التبديل", "err", false);
         }
       }
 
@@ -1022,22 +925,9 @@ export const APP_HTML = `<!DOCTYPE html>
         await initCrypto(password);
         setupScreen.classList.add("hidden");
         mainScreen.classList.remove("hidden");
-        renderControls();
         stopped = false;
         connectWs();
       }
-
-      camBackBtn.onclick = () => {
-        selectedFacing = "back";
-        localStorage.setItem(STORAGE_FACING_KEY, selectedFacing);
-        renderControls();
-      };
-      camFrontBtn.onclick = () => {
-        selectedFacing = "front";
-        localStorage.setItem(STORAGE_FACING_KEY, selectedFacing);
-        renderControls();
-      };
-      camSwitchBtn.onclick = requestSwitchCamera;
 
       saveSetupBtn.onclick = async () => {
         const pw = passwordInput.value.trim();
