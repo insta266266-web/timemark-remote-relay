@@ -944,8 +944,14 @@ export const APP_HTML = `<!DOCTYPE html>
           if (!outer || !outer.type) return;
 
           if (outer.type === "registered" || outer.type === "presence") {
+            const wasOnline = homeOnline;
             homeOnline = !!outer.homeOnline;
             updateConnBadge();
+            if (homeOnline && !wasOnline && aesKey) {
+              encryptJson({ cmd: "ping_home", id: newReqId(), ts: Date.now() })
+                .then((pkt) => { if (socket.readyState === WebSocket.OPEN) socket.send(pkt); })
+                .catch(() => {});
+            }
             return;
           }
           if (outer.type === "peer_offline") {
@@ -963,7 +969,16 @@ export const APP_HTML = `<!DOCTYPE html>
             if (!dec) return;
             let inner = null;
             try { inner = JSON.parse(dec); } catch (_) { return; }
-            if (inner.cmd === "status") {
+            if (inner.cmd === "pong_home") {
+              const code = Number(inner.code || 0);
+              const ver = inner.ver || "قديمة";
+              if (code >= 7) {
+                connText.textContent = "هاتف البيت متصل وجاهز ✓ (v" + ver + ")";
+              } else {
+                connText.textContent = "هاتف البيت متصل (نسخة قديمة!)";
+                setStatus("⚠️ حدّث تطبيق هاتف البيت إلى v1.0.7 لتفعيل الصور المتعددة وتبديل الكاميرا", "warn", false);
+              }
+            } else if (inner.cmd === "status") {
               const st = inner.stage || "";
               if (st === "done" || st === "cancelled" || st.startsWith("camera_switched:")) {
                 clearTimeout(captureTimer);
