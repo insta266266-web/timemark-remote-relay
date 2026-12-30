@@ -294,6 +294,51 @@ export const APP_HTML = `<!DOCTYPE html>
     }
     .thumb.active { border-color: var(--emerald); }
 
+    .delay-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 6px 12px;
+      font-size: 13.5px;
+      color: var(--text-sec);
+    }
+    .delay-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 2px;
+    }
+    .delay-btn {
+      width: 30px;
+      height: 30px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .delay-btn.plus { color: var(--emerald); }
+    .delay-btn:active { background: var(--card); }
+    .delay-val {
+      min-width: 44px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
     .status-row {
       display: flex;
       align-items: center;
@@ -411,6 +456,15 @@ export const APP_HTML = `<!DOCTYPE html>
 
       <div id="historyStrip" class="history-strip hidden"></div>
 
+      <div class="delay-row">
+        <span>الانتظار قبل التصوير</span>
+        <div class="delay-ctrl">
+          <button id="delayMinus" class="delay-btn" type="button" aria-label="تقليل الانتظار">−</button>
+          <span id="delayVal" class="delay-val">5 ث</span>
+          <button id="delayPlus" class="delay-btn plus" type="button" aria-label="زيادة الانتظار">+</button>
+        </div>
+      </div>
+
       <div class="status-row">
         <span id="statusSpinner" class="spinner hidden"></span>
         <span id="statusText">جاهز</span>
@@ -442,6 +496,7 @@ export const APP_HTML = `<!DOCTYPE html>
       const STORAGE_PW_KEY = "tmr_password";
       const STORAGE_AUTODL_KEY = "tmr_autodl";
       const STORAGE_COMPRESS_KEY = "tmr_compress";
+      const STORAGE_DELAY_KEY = "tmr_delay_sec";
       const HEARTBEAT_MS = 20000;
       const ZOMBIE_MS = 70000;
       const DB_NAME = "timemark_remote_web";
@@ -465,6 +520,9 @@ export const APP_HTML = `<!DOCTYPE html>
       const downloadBtn = $("downloadBtn");
       const autoDownloadChk = $("autoDownloadChk");
       const historyStrip = $("historyStrip");
+      const delayMinus = $("delayMinus");
+      const delayVal = $("delayVal");
+      const delayPlus = $("delayPlus");
       const statusSpinner = $("statusSpinner");
       const statusText = $("statusText");
       const captureBtn = $("captureBtn");
@@ -488,6 +546,8 @@ export const APP_HTML = `<!DOCTYPE html>
       let stopped = false;
 
       let fastCompress = localStorage.getItem(STORAGE_COMPRESS_KEY) !== "0"; // default ON
+      let waitDelaySec = Math.max(1, Math.min(30, parseInt(localStorage.getItem(STORAGE_DELAY_KEY) || "5", 10) || 5));
+      delayVal.textContent = waitDelaySec + " ث";
 
       let currentBlobUrl = null;
       let currentFileName = "timemark.jpg";
@@ -645,13 +705,14 @@ export const APP_HTML = `<!DOCTYPE html>
       }
 
       function resetIdleTimeout() {
+        const ms = Math.max(50000, waitDelaySec * 1000 + 45000);
         if (captureTimer) clearTimeout(captureTimer);
         captureTimer = setTimeout(() => {
           if (busy) {
             setBusy(false);
             setStatus("انتهى الوقت — تأكد أن هاتف البيت متصل بالإنترنت", "warn", false);
           }
-        }, 50000);
+        }, ms);
       }
 
       function updateConnBadge() {
@@ -899,6 +960,7 @@ export const APP_HTML = `<!DOCTYPE html>
             cmd: "capture",
             id,
             compress: fastCompress,
+            delaySec: waitDelaySec,
             ts: Date.now()
           });
           ws.send(pkt);
@@ -928,6 +990,21 @@ export const APP_HTML = `<!DOCTYPE html>
         stopped = false;
         connectWs();
       }
+
+      delayMinus.onclick = () => {
+        if (waitDelaySec > 1) {
+          waitDelaySec--;
+          localStorage.setItem(STORAGE_DELAY_KEY, String(waitDelaySec));
+          delayVal.textContent = waitDelaySec + " ث";
+        }
+      };
+      delayPlus.onclick = () => {
+        if (waitDelaySec < 30) {
+          waitDelaySec++;
+          localStorage.setItem(STORAGE_DELAY_KEY, String(waitDelaySec));
+          delayVal.textContent = waitDelaySec + " ث";
+        }
+      };
 
       saveSetupBtn.onclick = async () => {
         const pw = passwordInput.value.trim();
